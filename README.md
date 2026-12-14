@@ -365,6 +365,9 @@ mm-manager -f /path/to/dialog.dlog
 The Python package currently exposes the protocol and persistence layers for
 incremental migration. Run `mm-dlog2pcap input.dlog output.pcap` to convert a dialog
 transcript to the same USER0 pcap format as the C utility.
+For local development and end-to-end test setup, see
+[Python development setup](docs/python-development.md) and
+[Local end-to-end testing](docs/local-e2e-testing.md).
 
 
 ### Usage:
