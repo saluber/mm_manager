@@ -35,6 +35,9 @@ mm_dlog2pcap
 mm_packtest
 mm_luhn
 mm_manager
+!mm_manager/
+mm_manager/*
+!mm_manager/*.py
 mm_manager.db
 mm_rate
 mm_rateint
