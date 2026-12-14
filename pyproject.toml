@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "millennium-manager"
+version = "0.1.0"
+description = "Python tools and protocol support for Nortel Millennium payphones"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+mysql = ["mysql-connector-python>=9.0,<10"]
+
+[project.scripts]
+mm-manager = "mm_manager.manager:main"
+mm-dlog2pcap = "mm_manager.dlog2pcap:main"
+
+[tool.setuptools]
+packages = ["mm_manager"]
+
+[tool.setuptools.data-files]
+"share/mm_manager/config" = ["config/control_rom_versions.csv"]
