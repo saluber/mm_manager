@@ -339,6 +339,36 @@ to compile `mm_manager`, and several utilities.
 
 Compile `mm_manager` with Microsoft Visual Studio 2019 or later with CMake, using “Open Folder.”
 
+## Python package and MySQL
+
+The Python port is being developed alongside the C implementation. The current Python
+package provides packet framing/CRC helpers, dialog-log to pcap conversion, and storage
+for terminal tables and ROM-version mappings. It does not yet replace the C manager's
+complete modem-session, provisioning, or accounting behavior; use the C executable for
+live terminal management until that port is complete.
+
+Install the package and optional integrations with:
+
+```
+python -m pip install .
+python -m pip install '.[mysql]'  # MySQL Connector/Python backend
+```
+
+SQLite remains the default database (`mm_manager.db`). For MySQL, create the database
+and set `MM_MANAGER_DATABASE_URL`, or pass `--database-url` to the Python manager:
+
+```
+export MM_MANAGER_DATABASE_URL='mysql://user:password@localhost/mm_manager'
+mm-manager -f /path/to/dialog.dlog
+```
+
+The Python package currently exposes the protocol and persistence layers for
+incremental migration. Run `mm-dlog2pcap input.dlog output.pcap` to convert a dialog
+transcript to the same USER0 pcap format as the C utility.
+For local development and end-to-end test setup, see
+[Python development setup](docs/python-development.md) and
+[Local end-to-end testing](docs/local-e2e-testing.md).
+
 
 ### Usage:
 
