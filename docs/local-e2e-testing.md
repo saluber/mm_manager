@@ -16,7 +16,10 @@ python -m unittest discover -s tests -v
 
 `tests/test_cli_e2e.py` creates a temporary dialog log and SQLite database, invokes
 the Python manager as a subprocess, and verifies the pcap header, packet bytes, and
-initialized database tables. Temporary test data is removed automatically.
+initialized database tables. It also writes and replays an RX/TX UART transcript to
+verify that generated logs retain packet direction. Temporary test data is removed
+automatically. Path-collision tests verify that input transcripts survive identical,
+symlink, and hard-link output paths.
 
 To run only this flow:
 

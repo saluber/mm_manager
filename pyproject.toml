@@ -16,6 +16,7 @@ mm-manager = "mm_manager.manager:main"
 mm-dlog2pcap = "mm_manager.dlog2pcap:main"
 
 [tool.setuptools]
+package-dir = {"" = "src"}
 packages = ["mm_manager"]
 
 [tool.setuptools.data-files]

@@ -7,6 +7,7 @@ import re
 import sys
 
 from .pcap import PcapWriter
+from .paths import ensure_distinct_paths
 from .protocol import PacketDecoder, encode_packet
 
 RECORD = re.compile(
@@ -15,6 +16,7 @@ RECORD = re.compile(
 
 
 def convert(source: str, destination: str) -> int:
+    ensure_distinct_paths(source, (destination,))
     decoders = {"R": PacketDecoder(), "T": PacketDecoder()}
     count = 0
     with open(source, encoding="utf-8", errors="replace") as stream, PcapWriter(destination) as pcap:

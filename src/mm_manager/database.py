@@ -6,7 +6,6 @@ import csv
 import os
 import sqlite3
 import sys
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import unquote, urlparse
@@ -91,14 +90,14 @@ class Database:
                     ID INTEGER PRIMARY KEY AUTOINCREMENT,
                     TERMINAL_TYPE INTEGER NOT NULL,
                     CONTROL_ROM_EDITION VARCHAR(7) UNIQUE,
-                    DESCRIPTION VARCHAR(40)
+                    DESCRIPTION VARCHAR(255)
                 )""",
             )
         else:
             statements = (
                 """CREATE TABLE IF NOT EXISTS TERMDAT (
                     TABLE_ID INTEGER NOT NULL,
-                    VERSION_TIMESTAMP TIMESTAMP NOT NULL,
+                    VERSION_TIMESTAMP BIGINT NOT NULL,
                     DATA_LENGTH SMALLINT NOT NULL,
                     TABLE_DATA LONGBLOB NOT NULL,
                     PRIMARY KEY (TABLE_ID, VERSION_TIMESTAMP)
@@ -107,11 +106,15 @@ class Database:
                     ID INTEGER NOT NULL AUTO_INCREMENT PRIMARY KEY,
                     TERMINAL_TYPE TINYINT NOT NULL,
                     CONTROL_ROM_EDITION VARCHAR(7) UNIQUE,
-                    DESCRIPTION VARCHAR(40)
+                    DESCRIPTION VARCHAR(255)
                 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
             )
         for statement in statements:
             self._execute(statement).close()
+        if self.dialect == "mysql":
+            self._execute(
+                "ALTER TABLE TERMTYP MODIFY DESCRIPTION VARCHAR(255)"
+            ).close()
         self.connection.commit()
 
     def _load_terminal_types(self) -> None:
@@ -123,13 +126,20 @@ class Database:
         csv_path = next((path for path in candidates if path.is_file()), None)
         if csv_path is None:
             raise DatabaseError("cannot find config/control_rom_versions.csv")
-        query = (
-            "INSERT OR IGNORE INTO TERMTYP "
-            "(TERMINAL_TYPE, CONTROL_ROM_EDITION, DESCRIPTION) VALUES (?, ?, ?)"
-            if self.dialect == "sqlite"
-            else "INSERT IGNORE INTO TERMTYP "
-            "(TERMINAL_TYPE, CONTROL_ROM_EDITION, DESCRIPTION) VALUES (%s, %s, %s)"
-        )
+        if self.dialect == "sqlite":
+            query = (
+                "INSERT INTO TERMTYP "
+                "(TERMINAL_TYPE, CONTROL_ROM_EDITION, DESCRIPTION) VALUES (?, ?, ?) "
+                "ON CONFLICT(CONTROL_ROM_EDITION) DO UPDATE SET "
+                "TERMINAL_TYPE=excluded.TERMINAL_TYPE, DESCRIPTION=excluded.DESCRIPTION"
+            )
+        else:
+            query = (
+                "INSERT INTO TERMTYP "
+                "(TERMINAL_TYPE, CONTROL_ROM_EDITION, DESCRIPTION) VALUES (%s, %s, %s) "
+                "ON DUPLICATE KEY UPDATE TERMINAL_TYPE=VALUES(TERMINAL_TYPE), "
+                "DESCRIPTION=VALUES(DESCRIPTION)"
+            )
         with csv_path.open(newline="", encoding="utf-8-sig") as source:
             rows = list(csv.DictReader(source))
         if not rows:
@@ -146,37 +156,29 @@ class Database:
     def save_table(self, table_id: int, version_timestamp: int, data: bytes) -> None:
         if not 0 <= table_id <= 255:
             raise ValueError("table ID must be in the range 0..255")
-        timestamp: Any = (
-            version_timestamp if self.dialect == "sqlite"
-            else datetime.fromtimestamp(version_timestamp, timezone.utc).replace(tzinfo=None)
-        )
         if self.dialect == "sqlite":
             sql = (
                 "INSERT INTO TERMDAT (TABLE_ID, VERSION_TIMESTAMP, DATA_LENGTH, TABLE_DATA) "
                 "VALUES (?, ?, ?, ?) ON CONFLICT(TABLE_ID, VERSION_TIMESTAMP) DO UPDATE SET "
                 "DATA_LENGTH=excluded.DATA_LENGTH, TABLE_DATA=excluded.TABLE_DATA"
             )
-            params = (table_id, timestamp, len(data), data)
+            params = (table_id, version_timestamp, len(data), data)
         else:
             sql = (
                 "INSERT INTO TERMDAT (TABLE_ID, VERSION_TIMESTAMP, DATA_LENGTH, TABLE_DATA) "
                 "VALUES (%s, %s, %s, %s) ON DUPLICATE KEY UPDATE "
                 "DATA_LENGTH=VALUES(DATA_LENGTH), TABLE_DATA=VALUES(TABLE_DATA)"
             )
-            params = (table_id, timestamp, len(data), data)
+            params = (table_id, version_timestamp, len(data), data)
         self._execute(sql, params).close()
         self.connection.commit()
 
     def load_table(self, table_id: int, version_timestamp: int) -> bytes | None:
-        timestamp: Any = (
-            version_timestamp if self.dialect == "sqlite"
-            else datetime.fromtimestamp(version_timestamp, timezone.utc).replace(tzinfo=None)
-        )
         placeholder = "?" if self.dialect == "sqlite" else "%s"
         cursor = self._execute(
             f"SELECT TABLE_DATA FROM TERMDAT WHERE TABLE_ID={placeholder} "
             f"AND VERSION_TIMESTAMP={placeholder}",
-            (table_id, timestamp),
+            (table_id, version_timestamp),
         )
         row = cursor.fetchone()
         cursor.close()

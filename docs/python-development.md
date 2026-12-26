@@ -38,6 +38,9 @@ python -m pip install .
 python -m pip install '.[mysql]'  # Optional
 ```
 
+The Python package lives under `src/mm_manager/` to avoid colliding with the C
+executable named `mm_manager` at the repository root.
+
 Run the automated suite:
 
 ```sh

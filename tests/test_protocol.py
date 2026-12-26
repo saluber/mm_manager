@@ -1,7 +1,10 @@
 import unittest
 import tempfile
 import struct
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from mm_manager.dlog2pcap import convert
 from mm_manager.pcap import LINKTYPE_USER0

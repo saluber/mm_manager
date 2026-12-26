@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from .database import Database, DatabaseError, database_url_from_env
+from .paths import ensure_distinct_paths
 from .pcap import PcapWriter
 from .protocol import PacketDecoder, encode_packet
 from .serial import dialog_bytes
@@ -61,7 +62,7 @@ def _log_packet(stream: object, direction: str, raw: bytes) -> None:
     if stream is None:
         return
     for byte in raw:
-        stream.write(f"UART: {direction}: {byte:02X}\n")
+        stream.write(f"UART: {direction}X: {byte:02X}\n")
     stream.flush()
 
 
@@ -91,6 +92,7 @@ def main() -> int:
         _validate(args)
         if not Path(args.f).is_file() and not args.m:
             raise ValueError(f"dialog log does not exist: {args.f}")
+        ensure_distinct_paths(args.f, (args.l, args.p))
         if not args.q:
             print(f"mm_manager Python {__import__('mm_manager').__version__}")
         print(f"Default Table directory: {args.d}")
