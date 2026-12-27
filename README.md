@@ -320,6 +320,20 @@ The `mm_manager` has been tested with a Nortel Multi-Pay (coin, credit card) Ter
 
 Simply download the source files and example tables from GitHub.
 
+## Python API and Cloud Run
+
+The initial Python service is a deployable health-check scaffold. It exposes
+`GET /healthz`; it does not yet implement the Millennium modem or terminal
+protocol. The existing C implementation remains in this repository as a
+reference while the Python port is developed.
+
+To connect this repository to Cloud Run through Cloud Build, choose the Python
+buildpack option, set the build context to `/`, and match the branch you want to
+deploy (for example, `^main$`). The root `Procfile` starts the service, which
+listens on the `PORT` environment variable. No Dockerfile is needed for this
+Python scaffold. Keep the service authenticated unless you intentionally want
+to expose its endpoints publicly.
+
 
 ## Linux and MacOS
 
